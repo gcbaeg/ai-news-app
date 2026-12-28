@@ -16,13 +16,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm run dev     # 개발 서버 (http://localhost:3000)
 npm run build   # 프로덕션 빌드, 타입 검사 포함
 npm run lint    # ESLint
+npm run db:generate  # src/db/schema.ts 변경분으로 마이그레이션 SQL 생성
+npm run db:migrate   # .env.local의 Neon DB에 마이그레이션 적용
 ```
 
 테스트 도구는 아직 없다.
 
 ## 현재 상태
 
-1단계(Clerk 로그인)까지 구현했다. 로그인·허용 계정 검사는 `src/lib/auth.ts`의 `getAccess()`를 쓰고, 서버 액션과 라우트 핸들러에서도 이 함수로 확인한다. 요구사항, 데이터 초안, 개발 순서의 기준 문서는 `PRD.md`다.
+2단계(Neon·Drizzle 설정)까지 구현했다. DB 연결은 `src/db/index.ts`의 `db`, 테이블 정의는 `src/db/schema.ts`, 마이그레이션(초기 카테고리 포함)은 `drizzle/`에 있다. 로그인·허용 계정 검사는 `src/lib/auth.ts`의 `getAccess()`를 쓰고, 서버 액션과 라우트 핸들러에서도 이 함수로 확인한다. 요구사항, 데이터 초안, 개발 순서의 기준 문서는 `PRD.md`다.
 
 ## 구조 (PRD 기준, 뉴스 기능은 아직 구현 전)
 
