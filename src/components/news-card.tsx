@@ -42,10 +42,13 @@ export function NewsCard({ news }: { news: News }) {
             다시 시도
           </button>
         </div>
-      ) : news.status === "pending" ? (
-        <p className={`text-sm ${mutedClass}`}>번역·요약을 기다리는 중입니다.</p>
+      ) : news.summaryKo ? (
+        // Claude 처리 전에는 원문 요약이 임시로 들어 있다.
+        <Summary text={news.summaryKo} />
       ) : (
-        news.summaryKo && <Summary text={news.summaryKo} />
+        news.status === "pending" && (
+          <p className={`text-sm ${mutedClass}`}>번역·요약을 기다리는 중입니다.</p>
+        )
       )}
 
       <div className="mt-auto flex flex-col gap-2">
