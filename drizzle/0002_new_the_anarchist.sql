@@ -1,0 +1,1 @@
+ALTER TABLE "notion_connection" ADD COLUMN "refresh_locked_until" timestamp with time zone;

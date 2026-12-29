@@ -59,6 +59,8 @@ export const notionConnection = pgTable(
     accessToken: text("access_token"),
     refreshToken: text("refresh_token"),
     expiresAt: timestamptz("expires_at"),
+    // 토큰 갱신이 동시에 실행되지 않게 하는 잠금. 이 시각까지 다른 요청은 기다린다.
+    refreshLockedUntil: timestamptz("refresh_locked_until"),
     updatedAt: timestamptz("updated_at")
       .notNull()
       .defaultNow()

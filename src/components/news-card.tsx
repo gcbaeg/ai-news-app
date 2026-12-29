@@ -1,7 +1,9 @@
 import { buttonClass } from "@/components/button-class";
+import { SaveNewsButton } from "@/components/save-news-button";
 import { Summary } from "@/components/summary";
 
 export type News = {
+  id: number;
   url: string;
   source: string;
   originalTitle: string;
@@ -58,7 +60,7 @@ export function NewsCard({ news }: { news: News }) {
             {dateFormat.format(news.publishedAt).replaceAll("-", ".")}
           </time>
         </p>
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <a
             href={news.url}
             target="_blank"
@@ -67,9 +69,7 @@ export function NewsCard({ news }: { news: News }) {
           >
             원문 보기 ↗
           </a>
-          <button type="button" disabled title="준비 중" className={buttonClass.small}>
-            {news.notionSavedAt ? "저장됨" : "Notion 저장"}
-          </button>
+          <SaveNewsButton id={news.id} saved={news.notionSavedAt !== null} />
         </div>
       </div>
     </article>

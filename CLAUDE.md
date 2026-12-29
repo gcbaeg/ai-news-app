@@ -24,9 +24,9 @@ npm run db:migrate   # .env.local의 Neon DB에 마이그레이션 적용
 
 ## 현재 상태
 
-2단계(Neon·Drizzle 설정)까지 구현했다. 4단계 중 `/dashboard`의 카드 목록과 카테고리 필터를 먼저 만들었고, `뉴스 가져오기`는 RSS 수집까지 동작하며(`src/lib/rss/`, `src/app/dashboard/actions.ts`), Claude 처리 전이라 `summaryKo`에 원문 요약을 임시로 넣고 `status`는 `pending`이다. 카테고리 관리와 다시 분류·Notion 버튼은 비활성 상태다. DB 연결은 `src/db/index.ts`의 `db`, 테이블 정의는 `src/db/schema.ts`, 마이그레이션(초기 카테고리 포함)은 `drizzle/`에 있다. 로그인·허용 계정 검사는 `src/lib/auth.ts`의 `getAccess()`를 쓰고, 서버 액션과 라우트 핸들러에서도 이 함수로 확인한다. 요구사항, 데이터 초안, 개발 순서의 기준 문서는 `PRD.md`다.
+2단계(Neon·Drizzle 설정)까지 구현했다. 4단계 중 `/dashboard`의 카드 목록과 카테고리 필터를 먼저 만들었고, `뉴스 가져오기`는 RSS 수집까지 동작하며(`src/lib/rss/`, `src/app/dashboard/actions.ts`), Claude 처리 전이라 `summaryKo`에 원문 요약을 임시로 넣고 `status`는 `pending`이다. 카테고리 관리와 다시 분류 버튼은 비활성 상태다. 5단계의 Notion 연결(OAuth)과 카드의 `뉴스 저장`은 구현했다(`src/lib/notion/`, `src/app/api/notion/callback/`). 저장할 데이터베이스는 `.env.local`의 `NOTION_DATABASE_ID`로 정한다. DB 연결은 `src/db/index.ts`의 `db`, 테이블 정의는 `src/db/schema.ts`, 마이그레이션(초기 카테고리 포함)은 `drizzle/`에 있다. 로그인·허용 계정 검사는 `src/lib/auth.ts`의 `getAccess()`를 쓰고, 서버 액션과 라우트 핸들러에서도 이 함수로 확인한다. 요구사항, 데이터 초안, 개발 순서의 기준 문서는 `PRD.md`다.
 
-## 구조 (PRD 기준, Claude 처리와 Notion은 아직 구현 전)
+## 구조 (PRD 기준, Claude 처리는 아직 구현 전)
 
 흐름은 `뉴스 가져오기` 버튼 → RSS 2곳 수집 → 최근 24시간 선별 → URL 중복 제외 → 기사별 Claude API 번역·요약·분류 → Neon(Drizzle) 저장 → 카드 목록이다.
 

@@ -8,9 +8,11 @@ import { buttonClass } from "@/components/button-class";
 import { NewsCard } from "@/components/news-card";
 import { NewsToolbar } from "@/components/news-toolbar";
 import { Pagination } from "@/components/pagination";
+import { connectNotion } from "@/app/dashboard/actions";
 import { db } from "@/db";
 import { articles, categories } from "@/db/schema";
 import { getAccess } from "@/lib/auth";
+import { isNotionConnected } from "@/lib/notion/oauth";
 
 export const metadata: Metadata = {
   title: "대시보드 | AI 뉴스 수집기",
@@ -34,7 +36,8 @@ async function Dashboard({
   // 로그인 안내와 차단 화면은 첫 화면이 담당한다.
   if ((await getAccess()) !== "allowed") redirect("/");
 
-  const { category, page: pageParam } = await searchParams;
+  const { category, page: pageParam, notion } = await searchParams;
+  const notionConnected = await isNotionConnected();
 
   // `기타`(삭제 불가)는 항상 마지막에 둔다.
   const categoryList = await db
@@ -74,14 +77,21 @@ async function Dashboard({
       <header className="flex items-center justify-between border-b border-neutral-200 px-4 py-4 sm:px-6 dark:border-neutral-800">
         <span className="text-lg font-semibold">AI 뉴스 수집기</span>
         <div className="flex items-center gap-3">
-          <button type="button" disabled title="준비 중" className={buttonClass.secondary}>
-            Notion 연결
-          </button>
+          <form action={connectNotion}>
+            <button type="submit" className={buttonClass.secondary}>
+              {notionConnected ? "Notion 다시 연결" : "Notion 연결"}
+            </button>
+          </form>
           <UserButton />
         </div>
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
+        {notion === "error" && (
+          <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">
+            Notion에 연결하지 못했습니다. 다시 시도해 주세요.
+          </p>
+        )}
         <NewsToolbar>
           <nav aria-label="카테고리" className="mt-4 flex flex-wrap items-center gap-2">
             <CategoryLink href="/dashboard" active={!selected}>
