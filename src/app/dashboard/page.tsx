@@ -1,18 +1,21 @@
 import { UserButton } from "@clerk/nextjs";
-import { asc, count, desc, eq } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, or } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { buttonClass } from "@/components/button-class";
 import { NewsCard } from "@/components/news-card";
+import { NewsSearch } from "@/components/news-search";
 import { NewsToolbar } from "@/components/news-toolbar";
 import { Pagination } from "@/components/pagination";
 import { connectNotion } from "@/app/dashboard/actions";
 import { db } from "@/db";
 import { articles, categories } from "@/db/schema";
 import { getAccess } from "@/lib/auth";
+import { dashboardHref } from "@/lib/dashboard-href";
 import { isNotionConnected } from "@/lib/notion/oauth";
+import { containsPattern, parseQuery } from "@/lib/search";
 
 export const metadata: Metadata = {
   title: "대시보드 | AI 뉴스 수집기",
@@ -36,7 +39,8 @@ async function Dashboard({
   // 로그인 안내와 차단 화면은 첫 화면이 담당한다.
   if ((await getAccess()) !== "allowed") redirect("/");
 
-  const { category, page: pageParam, notion } = await searchParams;
+  const { category, q, page: pageParam, notion } = await searchParams;
+  const query = parseQuery(q);
   const notionConnected = await isNotionConnected();
 
   // `기타`(삭제 불가)는 항상 마지막에 둔다.
@@ -46,7 +50,18 @@ async function Dashboard({
     .orderBy(desc(categories.isDeletable), asc(categories.id));
   const selected = categoryList.find((item) => String(item.id) === category);
 
-  const filter = selected && eq(articles.categoryId, selected.id);
+  const pattern = containsPattern(query);
+  // 선택한 카테고리 안에서 제목과 요약을 대소문자 구분 없이 찾는다.
+  const filter = and(
+    selected && eq(articles.categoryId, selected.id),
+    query
+      ? or(
+          ilike(articles.titleKo, pattern),
+          ilike(articles.originalTitle, pattern),
+          ilike(articles.summaryKo, pattern),
+        )
+      : undefined,
+  );
   const [{ total }] = await db.select({ total: count() }).from(articles).where(filter);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   // 주소의 page 값이 숫자가 아니거나 범위를 벗어나면 가까운 페이지를 보여 준다.
@@ -93,33 +108,40 @@ async function Dashboard({
           </p>
         )}
         <NewsToolbar>
-          <nav aria-label="카테고리" className="mt-4 flex flex-wrap items-center gap-2">
-            <CategoryLink href="/dashboard" active={!selected}>
-              전체
-            </CategoryLink>
-            {categoryList.map((item) => (
-              <CategoryLink
-                key={item.id}
-                href={`/dashboard?category=${item.id}`}
-                active={selected?.id === item.id}
-              >
-                {item.name}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <nav aria-label="카테고리" className="flex flex-wrap items-center gap-2">
+              <CategoryLink href={dashboardHref({ query })} active={!selected}>
+                전체
               </CategoryLink>
-            ))}
-            <button
-              type="button"
-              disabled
-              title="준비 중"
-              className="rounded-full border border-dashed border-neutral-400 px-3 py-1.5 text-sm text-neutral-600 disabled:cursor-not-allowed disabled:opacity-50 dark:text-neutral-400"
-            >
-              + 카테고리 추가
-            </button>
-          </nav>
+              {categoryList.map((item) => (
+                <CategoryLink
+                  key={item.id}
+                  href={dashboardHref({ categoryId: item.id, query })}
+                  active={selected?.id === item.id}
+                >
+                  {item.name}
+                </CategoryLink>
+              ))}
+              <button
+                type="button"
+                disabled
+                title="준비 중"
+                className="rounded-full border border-dashed border-neutral-400 px-3 py-1.5 text-sm text-neutral-600 disabled:cursor-not-allowed disabled:opacity-50 dark:text-neutral-400"
+              >
+                + 카테고리 추가
+              </button>
+            </nav>
+            <NewsSearch query={query} categoryId={selected?.id} />
+          </div>
         </NewsToolbar>
 
         {newsList.length === 0 ? (
           <p className="mt-12 text-center text-neutral-600 dark:text-neutral-400">
-            {selected ? "이 카테고리의 뉴스가 없습니다." : "아직 뉴스가 없습니다. `뉴스 가져오기`를 눌러 주세요."}
+            {query
+              ? `‘${query}’ 검색 결과가 없습니다.`
+              : selected
+                ? "이 카테고리의 뉴스가 없습니다."
+                : "아직 뉴스가 없습니다. `뉴스 가져오기`를 눌러 주세요."}
           </p>
         ) : (
           <div className={gridClass}>
@@ -129,7 +151,12 @@ async function Dashboard({
           </div>
         )}
 
-        <Pagination page={page} totalPages={totalPages} categoryId={selected?.id} />
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          categoryId={selected?.id}
+          query={query}
+        />
       </main>
     </>
   );

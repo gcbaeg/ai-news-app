@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { dashboardHref } from "@/lib/dashboard-href";
 import { pageItems } from "@/lib/page-items";
 
 const base =
@@ -11,20 +12,16 @@ export function Pagination({
   page,
   totalPages,
   categoryId,
+  query,
 }: {
   page: number;
   totalPages: number;
   categoryId?: number;
+  query?: string;
 }) {
   if (totalPages <= 1) return null;
 
-  const href = (target: number) => {
-    const params = new URLSearchParams();
-    if (categoryId !== undefined) params.set("category", String(categoryId));
-    if (target > 1) params.set("page", String(target));
-    const query = params.toString();
-    return query ? `/dashboard?${query}` : "/dashboard";
-  };
+  const href = (target: number) => dashboardHref({ categoryId, query, page: target });
 
   const step = (label: string, target: number, enabled: boolean) =>
     enabled ? (
