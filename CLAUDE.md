@@ -22,6 +22,16 @@ npm run db:migrate   # .env.local의 Neon DB에 마이그레이션 적용
 
 테스트 도구는 아직 없다.
 
+## 새 기능 개발 워크플로
+
+새 기능은 `/news-workflow [브랜치 이름]`으로 시작한다(`.claude/commands/news-workflow.md`).
+
+1. 현재 브랜치가 `master`인지 확인한다. 아니면 경고하고 이동할지 묻는다.
+2. 새 브랜치를 만든다. 이름이 없으면 개발할 기능을 묻고 영어 소문자-하이픈 형식으로 제안한다.
+3. 이 파일을 참고해 기술 스택과 컨벤션을 알려 주고 개발을 시작한다.
+4. `완료` 또는 `done`을 입력하면 변경 파일과 커밋 메시지 제안을 보여 주고, 확인을 받아 커밋한 뒤 `master`에 병합한다.
+5. 작업 내용을 요약한다.
+
 ## 현재 상태
 
 2단계(Neon·Drizzle 설정)까지 구현했다. 4단계 중 `/dashboard`의 카드 목록과 카테고리 필터를 먼저 만들었고, `뉴스 가져오기`는 RSS 수집까지 동작하며(`src/lib/rss/`, `src/app/dashboard/actions.ts`), Claude 처리 전이라 `summaryKo`에 원문 요약을 임시로 넣고 `status`는 `pending`이다. 카테고리 관리와 다시 분류 버튼은 비활성 상태다. 5단계의 Notion 연결(OAuth)과 카드의 `뉴스 저장`은 구현했다(`src/lib/notion/`, `src/app/api/notion/callback/`). 저장할 데이터베이스는 `.env.local`의 `NOTION_DATABASE_ID`로 정한다. DB 연결은 `src/db/index.ts`의 `db`, 테이블 정의는 `src/db/schema.ts`, 마이그레이션(초기 카테고리 포함)은 `drizzle/`에 있다. 로그인·허용 계정 검사는 `src/lib/auth.ts`의 `getAccess()`를 쓰고, 서버 액션과 라우트 핸들러에서도 이 함수로 확인한다. 요구사항, 데이터 초안, 개발 순서의 기준 문서는 `PRD.md`다.
